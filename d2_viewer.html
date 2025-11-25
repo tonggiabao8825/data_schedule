@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>Lịch học từ ICS</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 16px;
+        }
+        h2 {
+            margin-bottom: 6px;
+        }
+        .controls {
+            margin-bottom: 10px;
+        }
+        button {
+            margin-right: 6px;
+            padding: 4px 10px;
+        }
+        #week-label {
+            font-weight: bold;
+            margin-left: 8px;
+        }
+        table {
+            border-collapse: collapse;
+            width: 100%;
+        }
+        th, td {
+            border: 1px solid #ccc;
+            vertical-align: top;
+            padding: 4px;
+        }
+        th.day {
+            text-align: center;
+            background: #f0f0f0;
+            font-weight: bold;
+        }
+        th.corner {
+            background: #fafafa;
+        }
+        td.slot-label {
+            width: 80px;
+            font-weight: bold;
+            background: #fafafa;
+        }
+        .event {
+            margin-bottom: 4px;
+            padding: 4px;
+            border-radius: 4px;
+            background: #e0f7fa;
+            font-size: 12px;
+        }
+        .event.theory {
+            background: #bbdefb;
+        }
+        .event.practice {
+            background: #c8e6c9;
+        }
+        .meta {
+            font-size: 12px;
+            color: #666;
+            margin-bottom: 10px;
+        }
+    </style>
+</head>
+<body>
+    <h2>Lịch học từ ICS</h2>
+    <div class="meta">Nguồn file: d2.ics</div>
+
+    <div class="controls">
+        <button id="prev-week">&laquo; Tuần trước</button>
+        <button id="reset-week">Về tuần đầu</button>
+        <button id="next-week">Tuần sau &raquo;</button>
+        <span id="week-label"></span>
+    </div>
+
+    <table id="schedule-table"></table>
+
+    <script>
+    const DAY_NAMES = ["Thứ 2","Thứ 3","Thứ 4","Thứ 5","Thứ 6","Thứ 7","Chủ nhật"];
+    const SLOTS = ["Sáng","Chiều","Tối"];
+
+    // Dữ liệu sự kiện từ Python
+    const rawEvents = [{"start": "2025-12-22T07:00:00", "end": "2025-12-22T09:40:00", "summary": "Trí tuệ nhân tạo", "description": "Loại: Lý thuyết\\nLớp: D18CNPM2\\nNhóm: 0\\nGiảng viên: Trần Trung\\nPhòng: A303\\nTiết: 1 -> 3", "location": "A303"}, {"start": "2025-12-22T09:50:00", "end": "2025-12-22T11:35:00", "summary": "Học máy cơ bản", "description": "Loại: Lý thuyết\\nLớp: D18CNPM2\\nNhóm: 0\\nGiảng viên: Nguyễn Thị Thanh Tân\\nPhòng: A303\\nTiết: 4 -> 5", "location": "A303"}, {"start": "2025-12-24T07:00:00", "end": "2025-12-24T08:45:00", "summary": "Quản trị dự án CNTT", "description": "Loại: Lý thuyết\\nLớp: D18CNPM2\\nNhóm: 0\\nGiảng viên: Lê  Hoàn\\nPhòng: A303\\nTiết: 1 -> 2", "location": "A303"}, {"start": "2025-12-24T08:50:00", "end": "2025-12-24T11:35:00", "summary": "Lập trình trên thiết bị di động", "description": "Loại: Lý thuyết\\nLớp: D18CNPM2\\nNhóm: 0\\nGiảng viên: Phương Văn Cảnh\\nPhòng: A303\\nTiết: 3 -> 5", "location": "A303"}, {"start": "2025-12-25T07:00:00", "end": "2025-12-25T09:40:00", "summary": "Học máy cơ bản", "description": "Loại: Lý thuyết\\nLớp: D18CNPM2\\nNhóm: 0\\nGiảng viên: Nguyễn Thị Thanh Tân\\nPhòng: A303\\nTiết: 1 -> 3", "location": "A303"}, {"start": "2025-12-25T09:50:00", "end": "2025-12-25T11:35:00", "summary": "Trí tuệ nhân tạo", "description": "Loại: Lý thuyết\\nLớp: D18CNPM2\\nNhóm: 0\\nGiảng viên: Trần Trung\\nPhòng: A303\\nTiết: 4 -> 5", "location": "A303"}, {"start": "2025-12-27T07:00:00", "end": "2025-12-27T11:35:00", "summary": "Lập trình hệ thống", "description": "Loại: Lý thuyết\\nLớp: D18CNPM2\\nNhóm: 0\\nGiảng viên: Cấn Đức Điệp\\nPhòng: A303\\nTiết: 1 -> 5", "location": "A303"}, {"start": "2025-12-29T07:00:00", "end": "2025-12-29T09:40:00", "summary": "Trí tuệ nhân tạo", "description": "Loại: Lý thuyết\\nLớp: D18CNPM2\\nNhóm: 0\\nGiảng viên: Trần Trung\\nPhòng: A303\\nTiết: 1 -> 3", "location": "A303"}, {"start": "2025-12-29T09:50:00", "end": "2025-12-29T11:35:00", "summary": "Học máy cơ bản", "description": "Loại: Lý thuyết\\nLớp: D18CNPM2\\nNhóm: 0\\nGiảng viên: Nguyễn Thị Thanh Tân\\nPhòng: A303\\nTiết: 4 -> 5", "location": "A303"}, {"start": "2025-12-31T07:00:00", "end": "2025-12-31T08:45:00", "summary": "Quản trị dự án CNTT", "description": "Loại: Lý thuyết\\nLớp: D18CNPM2\\nNhóm: 0\\nGiảng viên: Lê  Hoàn\\nPhòng: A303\\nTiết: 1 -> 2", "location": "A303"}, {"start": "2025-12-31T08:50:00", "end": "2025-12-31T11:35:00", "summary": "Lập trình trên thiết bị di động", "description": "Loại: Lý thuyết\\nLớp: D18CNPM2\\nNhóm: 0\\nGiảng viên: Phương Văn Cảnh\\nPhòng: A303\\nTiết: 3 -> 5", "location": "A303"}, {"start": "2026-01-03T07:00:00", "end": "2026-01-03T11:35:00", "summary": "Lập trình web nâng cao", "description": "Loại: Lý thuyết\\nLớp: D18CNPM2\\nNhóm: 0\\nGiảng viên: Cấn Đức Điệp\\nPhòng: A303\\nTiết: 1 -> 5", "location": "A303"}, {"start": "2026-01-05T07:00:00", "end": "2026-01-05T09:40:00", "summary": "Trí tuệ nhân tạo", "description": "Loại: Lý thuyết\\nLớp: D18CNPM2\\nNhóm: 0\\nGiảng viên: Trần Trung\\nPhòng: A303\\nTiết: 1 -> 3", "location": "A303"}, {"start": "2026-01-05T09:50:00", "end": "2026-01-05T11:35:00", "summary": "Học máy cơ bản", "description": "Loại: Lý thuyết\\nLớp: D18CNPM2\\nNhóm: 0\\nGiảng viên: Nguyễn Thị Thanh Tân\\nPhòng: A303\\nTiết: 4 -> 5", "location": "A303"}, {"start": "2026-01-06T07:00:00", "end": "2026-01-06T08:45:00", "summary": "Kiểm thử và đảm bảo chất lượng PM", "description": "Loại: Lý thuyết\\nLớp: D18CNPM2\\nNhóm: 0\\nGiảng viên: Lê Thị Trang Linh\\nPhòng: A303\\nTiết: 1 -> 2", "location": "A303"}, {"start": "2026-01-06T08:50:00", "end": "2026-01-06T11:35:00", "summary": "Phần mềm mã nguồn mở", "description": "Loại: Lý thuyết\\nLớp: D18CNPM2\\nNhóm: 0\\nGiảng viên: Cấn Đức Điệp\\nPhòng: A303\\nTiết: 3 -> 5", "location": "A303"}, {"start": "2026-01-07T08:50:00", "end": "2026-01-07T11:35:00", "summary": "Lập trình trên thiết bị di động", "description": "Loại: Lý thuyết\\nLớp: D18CNPM2\\nNhóm: 0\\nGiảng viên: Phương Văn Cảnh\\nPhòng: A303\\nTiết: 3 -> 5", "location": "A303"}, {"start": "2026-01-08T07:00:00", "end": "2026-01-08T09:40:00", "summary": "Học máy cơ bản", "description": "Loại: Lý thuyết\\nLớp: D18CNPM2\\nNhóm: 0\\nGiảng viên: Nguyễn Thị Thanh Tân\\nPhòng: A303\\nTiết: 1 -> 3", "location": "A303"}, {"start": "2026-01-08T09:50:00", "end": "2026-01-08T11:35:00", "summary": "Trí tuệ nhân tạo", "description": "Loại: Lý thuyết\\nLớp: D18CNPM2\\nNhóm: 0\\nGiảng viên: Trần Trung\\nPhòng: A303\\nTiết: 4 -> 5", "location": "A303"}, {"start": "2026-01-09T08:50:00", "end": "2026-01-09T11:35:00", "summary": "Kiểm thử và đảm bảo chất lượng PM", "description": "Loại: Lý thuyết\\nLớp: D18CNPM2\\nNhóm: 0\\nGiảng viên: Lê Thị Trang Linh\\nPhòng: A303\\nTiết: 3 -> 5", "location": "A303"}, {"start": "2026-01-10T07:00:00", "end": "2026-01-10T11:35:00", "summary": "Lập trình hệ thống", "description": "Loại: Lý thuyết\\nLớp: D18CNPM2\\nNhóm: 0\\nGiảng viên: Cấn Đức Điệp\\nPhòng: A303\\nTiết: 1 -> 5", "location": "A303"}, {"start": "2026-01-12T07:00:00", "end": "2026-01-12T09:40:00", "summary": "Trí tuệ nhân tạo", "description": "Loại: Lý thuyết\\nLớp: D18CNPM2\\nNhóm: 0\\nGiảng viên: Trần Trung\\nPhòng: A303\\nTiết: 1 -> 3", "location": "A303"}, {"start": "2026-01-12T09:50:00", "end": "2026-01-12T11:35:00", "summary": "Học máy cơ bản", "description": "Loại: Lý thuyết\\nLớp: D18CNPM2\\nNhóm: 0\\nGiảng viên: Nguyễn Thị Thanh Tân\\nPhòng: A303\\nTiết: 4 -> 5", "location": "A303"}, {"start": "2026-01-13T07:00:00", "end": "2026-01-13T08:45:00", "summary": "Kiểm thử và đảm bảo chất lượng PM", "description": "Loại: Lý thuyết\\nLớp: D18CNPM2\\nNhóm: 0\\nGiảng viên: Lê Thị Trang Linh\\nPhòng: A303\\nTiết: 1 -> 2", "location": "A303"}, {"start": "2026-01-13T08:50:00", "end": "2026-01-13T11:35:00", "summary": "Phần mềm mã nguồn mở", "description": "Loại: Lý thuyết\\nLớp: D18CNPM2\\nNhóm: 0\\nGiảng viên: Cấn Đức Điệp\\nPhòng: A303\\nTiết: 3 -> 5", "location": "A303"}, {"start": "2026-01-14T07:00:00", "end": "2026-01-14T08:45:00", "summary": "Quản trị dự án CNTT", "description": "Loại: Lý thuyết\\nLớp: D18CNPM2\\nNhóm: 0\\nGiảng viên: Lê  Hoàn\\nPhòng: A303\\nTiết: 1 -> 2", "location": "A303"}, {"start": "2026-01-14T08:50:00", "end": "2026-01-14T11:35:00", "summary": "Lập trình trên thiết bị di động", "description": "Loại: Lý thuyết\\nLớp: D18CNPM2\\nNhóm: 0\\nGiảng viên: Phương Văn Cảnh\\nPhòng: A303\\nTiết: 3 -> 5", "location": "A303"}, {"start": "2026-01-15T07:00:00", "end": "2026-01-15T09:40:00", "summary": "Học máy cơ bản", "description": "Loại: Lý thuyết\\nLớp: D18CNPM2\\nNhóm: 0\\nGiảng viên: Nguyễn Thị Thanh Tân\\nPhòng: A303\\nTiết: 1 -> 3", "location": "A303"}, {"start": "2026-01-15T09:50:00", "end": "2026-01-15T11:35:00", "summary": "Trí tuệ nhân tạo", "description": "Loại: Lý thuyết\\nLớp: D18CNPM2\\nNhóm: 0\\nGiảng viên: Trần Trung\\nPhòng: A303\\nTiết: 4 -> 5", "location": "A303"}, {"start": "2026-01-16T07:00:00", "end": "2026-01-16T09:40:00", "summary": "Kiểm thử và đảm bảo chất lượng PM", "description": "Loại: Lý thuyết\\nLớp: D18CNPM2\\nNhóm: 0\\nGiảng viên: Lê Thị Trang Linh\\nPhòng: A303\\nTiết: 1 -> 3", "location": "A303"}, {"start": "2026-01-16T09:50:00", "end": "2026-01-16T11:35:00", "summary": "Lập trình web nâng cao", "description": "Loại: Lý thuyết\\nLớp: D18CNPM2\\nNhóm: 0\\nGiảng viên: Cấn Đức Điệp\\nPhòng: A303\\nTiết: 4 -> 5", "location": "A303"}, {"start": "2026-01-17T07:00:00", "end": "2026-01-17T11:35:00", "summary": "Lập trình web nâng cao", "description": "Loại: Lý thuyết\\nLớp: D18CNPM2\\nNhóm: 0\\nGiảng viên: Cấn Đức Điệp\\nPhòng: A303\\nTiết: 1 -> 5", "location": "A303"}, {"start": "2026-01-19T07:00:00", "end": "2026-01-19T09:40:00", "summary": "Trí tuệ nhân tạo", "description": "Loại: Lý thuyết\\nLớp: D18CNPM2\\nNhóm: 0\\nGiảng viên: Trần Trung\\nPhòng: A303\\nTiết: 1 -> 3", "location": "A303"}, {"start": "2026-01-19T09:50:00", "end": "2026-01-19T11:35:00", "summary": "Lập trình hệ thống", "description": "Loại: Lý thuyết\\nLớp: D18CNPM2\\nNhóm: 0\\nGiảng viên: Cấn Đức Điệp\\nPhòng: A303\\nTiết: 4 -> 5", "location": "A303"}, {"start": "2026-01-20T07:00:00", "end": "2026-01-20T08:45:00", "summary": "Kiểm thử và đảm bảo chất lượng PM", "description": "Loại: Lý thuyết\\nLớp: D18CNPM2\\nNhóm: 0\\nGiảng viên: Lê Thị Trang Linh\\nPhòng: A303\\nTiết: 1 -> 2", "location": "A303"}, {"start": "2026-01-20T08:50:00", "end": "2026-01-20T11:35:00", "summary": "Học máy cơ bản", "description": "Loại: Lý thuyết\\nLớp: D18CNPM2\\nNhóm: 0\\nGiảng viên: Nguyễn Thị Thanh Tân\\nPhòng: A303\\nTiết: 3 -> 5", "location": "A303"}, {"start": "2026-01-21T07:00:00", "end": "2026-01-21T08:45:00", "summary": "Lập trình web nâng cao", "description": "Loại: Lý thuyết\\nLớp: D18CNPM2\\nNhóm: 0\\nGiảng viên: Cấn Đức Điệp\\nPhòng: A303\\nTiết: 1 -> 2", "location": "A303"}, {"start": "2026-01-21T08:50:00", "end": "2026-01-21T11:35:00", "summary": "Lập trình trên thiết bị di động", "description": "Loại: Lý thuyết\\nLớp: D18CNPM2\\nNhóm: 0\\nGiảng viên: Phương Văn Cảnh\\nPhòng: A303\\nTiết: 3 -> 5", "location": "A303"}, {"start": "2026-01-22T07:00:00", "end": "2026-01-22T09:40:00", "summary": "Học máy cơ bản", "description": "Loại: Lý thuyết\\nLớp: D18CNPM2\\nNhóm: 0\\nGiảng viên: Nguyễn Thị Thanh Tân\\nPhòng: A303\\nTiết: 1 -> 3", "location": "A303"}, {"start": "2026-01-22T09:50:00", "end": "2026-01-22T11:35:00", "summary": "Trí tuệ nhân tạo", "description": "Loại: Lý thuyết\\nLớp: D18CNPM2\\nNhóm: 0\\nGiảng viên: Trần Trung\\nPhòng: A303\\nTiết: 4 -> 5", "location": "A303"}, {"start": "2026-01-23T07:00:00", "end": "2026-01-23T09:40:00", "summary": "Kiểm thử và đảm bảo chất lượng PM", "description": "Loại: Lý thuyết\\nLớp: D18CNPM2\\nNhóm: 0\\nGiảng viên: Lê Thị Trang Linh\\nPhòng: A303\\nTiết: 1 -> 3", "location": "A303"}, {"start": "2026-01-23T09:50:00", "end": "2026-01-23T11:35:00", "summary": "Lập trình hệ thống", "description": "Loại: Lý thuyết\\nLớp: D18CNPM2\\nNhóm: 0\\nGiảng viên: Cấn Đức Điệp\\nPhòng: A303\\nTiết: 4 -> 5", "location": "A303"}, {"start": "2026-01-24T07:00:00", "end": "2026-01-24T11:35:00", "summary": "Lập trình hệ thống", "description": "Loại: Lý thuyết\\nLớp: D18CNPM2\\nNhóm: 0\\nGiảng viên: Cấn Đức Điệp\\nPhòng: A303\\nTiết: 1 -> 5", "location": "A303"}, {"start": "2026-01-26T07:00:00", "end": "2026-01-26T09:40:00", "summary": "Trí tuệ nhân tạo", "description": "Loại: Lý thuyết\\nLớp: D18CNPM2\\nNhóm: 0\\nGiảng viên: Trần Trung\\nPhòng: A303\\nTiết: 1 -> 3", "location": "A303"}, {"start": "2026-01-26T09:50:00", "end": "2026-01-26T11:35:00", "summary": "Học máy cơ bản", "description": "Loại: Lý thuyết\\nLớp: D18CNPM2\\nNhóm: 0\\nGiảng viên: Nguyễn Thị Thanh Tân\\nPhòng: A303\\nTiết: 4 -> 5", "location": "A303"}, {"start": "2026-01-27T07:00:00", "end": "2026-01-27T08:45:00", "summary": "Kiểm thử và đảm bảo chất lượng PM", "description": "Loại: Lý thuyết\\nLớp: D18CNPM2\\nNhóm: 0\\nGiảng viên: Lê Thị Trang Linh\\nPhòng: A303\\nTiết: 1 -> 2", "location": "A303"}, {"start": "2026-01-27T08:50:00", "end": "2026-01-27T11:35:00", "summary": "Phần mềm mã nguồn mở", "description": "Loại: Lý thuyết\\nLớp: D18CNPM2\\nNhóm: 0\\nGiảng viên: Cấn Đức Điệp\\nPhòng: A303\\nTiết: 3 -> 5", "location": "A303"}, {"start": "2026-01-28T07:00:00", "end": "2026-01-28T08:45:00", "summary": "Quản trị dự án CNTT", "description": "Loại: Lý thuyết\\nLớp: D18CNPM2\\nNhóm: 0\\nGiảng viên: Lê  Hoàn\\nPhòng: A303\\nTiết: 1 -> 2", "location": "A303"}, {"start": "2026-01-28T08:50:00", "end": "2026-01-28T11:35:00", "summary": "Lập trình trên thiết bị di động", "description": "Loại: Lý thuyết\\nLớp: D18CNPM2\\nNhóm: 0\\nGiảng viên: Phương Văn Cảnh\\nPhòng: A303\\nTiết: 3 -> 5", "location": "A303"}, {"start": "2026-01-29T07:00:00", "end": "2026-01-29T09:40:00", "summary": "Học máy cơ bản", "description": "Loại: Lý thuyết\\nLớp: D18CNPM2\\nNhóm: 0\\nGiảng viên: Nguyễn Thị Thanh Tân\\nPhòng: A303\\nTiết: 1 -> 3", "location": "A303"}, {"start": "2026-01-29T09:50:00", "end": "2026-01-29T11:35:00", "summary": "Trí tuệ nhân tạo", "description": "Loại: Lý thuyết\\nLớp: D18CNPM2\\nNhóm: 0\\nGiảng viên: Trần Trung\\nPhòng: A303\\nTiết: 4 -> 5", "location": "A303"}, {"start": "2026-01-30T07:00:00", "end": "2026-01-30T09:40:00", "summary": "Kiểm thử và đảm bảo chất lượng PM", "description": "Loại: Lý thuyết\\nLớp: D18CNPM2\\nNhóm: 0\\nGiảng viên: Lê Thị Trang Linh\\nPhòng: A303\\nTiết: 1 -> 3", "location": "A303"}, {"start": "2026-01-30T09:50:00", "end": "2026-01-30T11:35:00", "summary": "Lập trình web nâng cao", "description": "Loại: Lý thuyết\\nLớp: D18CNPM2\\nNhóm: 0\\nGiảng viên: Cấn Đức Điệp\\nPhòng: A303\\nTiết: 4 -> 5", "location": "A303"}, {"start": "2026-02-02T07:00:00", "end": "2026-02-02T09:40:00", "summary": "Trí tuệ nhân tạo", "description": "Loại: Lý thuyết\\nLớp: D18CNPM2\\nNhóm: 0\\nGiảng viên: Trần Trung\\nPhòng: A303\\nTiết: 1 -> 3", "location": "A303"}, {"start": "2026-02-02T09:50:00", "end": "2026-02-02T11:35:00", "summary": "Học máy cơ bản", "description": "Loại: Lý thuyết\\nLớp: D18CNPM2\\nNhóm: 0\\nGiảng viên: Nguyễn Thị Thanh Tân\\nPhòng: A303\\nTiết: 4 -> 5", "location": "A303"}, {"start": "2026-02-03T07:00:00", "end": "2026-02-03T08:45:00", "summary": "Kiểm thử và đảm bảo chất lượng PM", "description": "Loại: Lý thuyết\\nLớp: D18CNPM2\\nNhóm: 0\\nGiảng viên: Lê Thị Trang Linh\\nPhòng: A303\\nTiết: 1 -> 2", "location": "A303"}, {"start": "2026-02-03T08:50:00", "end": "2026-02-03T11:35:00", "summary": "Quản trị dự án CNTT", "description": "Loại: Lý thuyết\\nLớp: D18CNPM2\\nNhóm: 0\\nGiảng viên: Lê  Hoàn\\nPhòng: A303\\nTiết: 3 -> 5", "location": "A303"}, {"start": "2026-02-04T07:00:00", "end": "2026-02-04T08:45:00", "summary": "Lập trình web nâng cao", "description": "Loại: Lý thuyết\\nLớp: D18CNPM2\\nNhóm: 0\\nGiảng viên: Cấn Đức Điệp\\nPhòng: A303\\nTiết: 1 -> 2", "location": "A303"}, {"start": "2026-02-04T08:50:00", "end": "2026-02-04T11:35:00", "summary": "Lập trình trên thiết bị di động", "description": "Loại: Lý thuyết\\nLớp: D18CNPM2\\nNhóm: 0\\nGiảng viên: Phương Văn Cảnh\\nPhòng: A303\\nTiết: 3 -> 5", "location": "A303"}, {"start": "2026-02-05T07:00:00", "end": "2026-02-05T09:40:00", "summary": "Học máy cơ bản", "description": "Loại: Lý thuyết\\nLớp: D18CNPM2\\nNhóm: 0\\nGiảng viên: Nguyễn Thị Thanh Tân\\nPhòng: A303\\nTiết: 1 -> 3", "location": "A303"}, {"start": "2026-02-05T09:50:00", "end": "2026-02-05T11:35:00", "summary": "Trí tuệ nhân tạo", "description": "Loại: Lý thuyết\\nLớp: D18CNPM2\\nNhóm: 0\\nGiảng viên: Trần Trung\\nPhòng: A303\\nTiết: 4 -> 5", "location": "A303"}, {"start": "2026-02-06T07:00:00", "end": "2026-02-06T08:45:00", "summary": "Quản trị dự án CNTT", "description": "Loại: Lý thuyết\\nLớp: D18CNPM2\\nNhóm: 0\\nGiảng viên: Lê  Hoàn\\nPhòng: A303\\nTiết: 1 -> 2", "location": "A303"}, {"start": "2026-02-06T08:50:00", "end": "2026-02-06T11:35:00", "summary": "Kiểm thử và đảm bảo chất lượng PM", "description": "Loại: Lý thuyết\\nLớp: D18CNPM2\\nNhóm: 0\\nGiảng viên: Lê Thị Trang Linh\\nPhòng: A303\\nTiết: 3 -> 5", "location": "A303"}, {"start": "2026-03-02T07:00:00", "end": "2026-03-02T09:40:00", "summary": "Trí tuệ nhân tạo", "description": "Loại: Lý thuyết\\nLớp: D18CNPM2\\nNhóm: 0\\nGiảng viên: Trần Trung\\nPhòng: A303\\nTiết: 1 -> 3", "location": "A303"}, {"start": "2026-03-02T09:50:00", "end": "2026-03-02T11:35:00", "summary": "Học máy cơ bản", "description": "Loại: Lý thuyết\\nLớp: D18CNPM2\\nNhóm: 0\\nGiảng viên: Nguyễn Thị Thanh Tân\\nPhòng: A303\\nTiết: 4 -> 5", "location": "A303"}, {"start": "2026-03-03T07:00:00", "end": "2026-03-03T08:45:00", "summary": "Kiểm thử và đảm bảo chất lượng PM", "description": "Loại: Lý thuyết\\nLớp: D18CNPM2\\nNhóm: 0\\nGiảng viên: Lê Thị Trang Linh\\nPhòng: A303\\nTiết: 1 -> 2", "location": "A303"}, {"start": "2026-03-03T08:50:00", "end": "2026-03-03T11:35:00", "summary": "Phần mềm mã nguồn mở", "description": "Loại: Lý thuyết\\nLớp: D18CNPM2\\nNhóm: 0\\nGiảng viên: Cấn Đức Điệp\\nPhòng: A303\\nTiết: 3 -> 5", "location": "A303"}, {"start": "2026-03-04T07:00:00", "end": "2026-03-04T11:35:00", "summary": "Lập trình web nâng cao", "description": "Loại: Lý thuyết\\nLớp: D18CNPM2\\nNhóm: 0\\nGiảng viên: Cấn Đức Điệp\\nPhòng: E203\\nTiết: 1 -> 5", "location": "E203"}, {"start": "2026-03-05T07:00:00", "end": "2026-03-05T09:40:00", "summary": "Học máy cơ bản", "description": "Loại: Lý thuyết\\nLớp: D18CNPM2\\nNhóm: 0\\nGiảng viên: Nguyễn Thị Thanh Tân\\nPhòng: A303\\nTiết: 1 -> 3", "location": "A303"}, {"start": "2026-03-05T09:50:00", "end": "2026-03-05T11:35:00", "summary": "Trí tuệ nhân tạo", "description": "Loại: Lý thuyết\\nLớp: D18CNPM2\\nNhóm: 0\\nGiảng viên: Trần Trung\\nPhòng: A303\\nTiết: 4 -> 5", "location": "A303"}, {"start": "2026-03-06T07:00:00", "end": "2026-03-06T08:45:00", "summary": "Quản trị dự án CNTT", "description": "Loại: Lý thuyết\\nLớp: D18CNPM2\\nNhóm: 0\\nGiảng viên: Lê  Hoàn\\nPhòng: A303\\nTiết: 1 -> 2", "location": "A303"}, {"start": "2026-03-06T08:50:00", "end": "2026-03-06T11:35:00", "summary": "Lập trình trên thiết bị di động", "description": "Loại: Lý thuyết\\nLớp: D18CNPM2\\nNhóm: 0\\nGiảng viên: Phương Văn Cảnh\\nPhòng: A303\\nTiết: 3 -> 5", "location": "A303"}, {"start": "2026-03-09T07:00:00", "end": "2026-03-09T09:40:00", "summary": "Trí tuệ nhân tạo", "description": "Loại: Lý thuyết\\nLớp: D18CNPM2\\nNhóm: 0\\nGiảng viên: Trần Trung\\nPhòng: A303\\nTiết: 1 -> 3", "location": "A303"}, {"start": "2026-03-09T09:50:00", "end": "2026-03-09T11:35:00", "summary": "Học máy cơ bản", "description": "Loại: Lý thuyết\\nLớp: D18CNPM2\\nNhóm: 0\\nGiảng viên: Nguyễn Thị Thanh Tân\\nPhòng: A303\\nTiết: 4 -> 5", "location": "A303"}, {"start": "2026-03-10T08:50:00", "end": "2026-03-10T11:35:00", "summary": "Phần mềm mã nguồn mở", "description": "Loại: Lý thuyết\\nLớp: D18CNPM2\\nNhóm: 0\\nGiảng viên: Cấn Đức Điệp\\nPhòng: A303\\nTiết: 3 -> 5", "location": "A303"}, {"start": "2026-03-11T07:00:00", "end": "2026-03-11T08:45:00", "summary": "Quản trị dự án CNTT", "description": "Loại: Lý thuyết\\nLớp: D18CNPM2\\nNhóm: 0\\nGiảng viên: Lê  Hoàn\\nPhòng: A303\\nTiết: 1 -> 2", "location": "A303"}, {"start": "2026-03-11T08:50:00", "end": "2026-03-11T11:35:00", "summary": "Lập trình trên thiết bị di động", "description": "Loại: Lý thuyết\\nLớp: D18CNPM2\\nNhóm: 0\\nGiảng viên: Phương Văn Cảnh\\nPhòng: A303\\nTiết: 3 -> 5", "location": "A303"}, {"start": "2026-03-12T07:00:00", "end": "2026-03-12T09:40:00", "summary": "Học máy cơ bản", "description": "Loại: Lý thuyết\\nLớp: D18CNPM2\\nNhóm: 0\\nGiảng viên: Nguyễn Thị Thanh Tân\\nPhòng: A303\\nTiết: 1 -> 3", "location": "A303"}, {"start": "2026-03-12T09:50:00", "end": "2026-03-12T11:35:00", "summary": "Trí tuệ nhân tạo", "description": "Loại: Lý thuyết\\nLớp: D18CNPM2\\nNhóm: 0\\nGiảng viên: Trần Trung\\nPhòng: A303\\nTiết: 4 -> 5", "location": "A303"}, {"start": "2026-03-13T08:50:00", "end": "2026-03-13T11:35:00", "summary": "Lập trình web nâng cao", "description": "Loại: Lý thuyết\\nLớp: D18CNPM2\\nNhóm: 0\\nGiảng viên: Cấn Đức Điệp\\nPhòng: A303\\nTiết: 3 -> 5", "location": "A303"}, {"start": "2026-03-16T07:00:00", "end": "2026-03-16T08:45:00", "summary": "Trí tuệ nhân tạo", "description": "Loại: Lý thuyết\\nLớp: D18CNPM2\\nNhóm: 0\\nGiảng viên: Trần Trung\\nPhòng: A303\\nTiết: 1 -> 2", "location": "A303"}, {"start": "2026-03-16T09:50:00", "end": "2026-03-16T11:35:00", "summary": "Học máy cơ bản", "description": "Loại: Lý thuyết\\nLớp: D18CNPM2\\nNhóm: 0\\nGiảng viên: Nguyễn Thị Thanh Tân\\nPhòng: A303\\nTiết: 4 -> 5", "location": "A303"}, {"start": "2026-03-17T08:50:00", "end": "2026-03-17T11:35:00", "summary": "Phần mềm mã nguồn mở", "description": "Loại: Lý thuyết\\nLớp: D18CNPM2\\nNhóm: 0\\nGiảng viên: Cấn Đức Điệp\\nPhòng: A303\\nTiết: 3 -> 5", "location": "A303"}, {"start": "2026-03-18T07:00:00", "end": "2026-03-18T08:45:00", "summary": "Quản trị dự án CNTT", "description": "Loại: Lý thuyết\\nLớp: D18CNPM2\\nNhóm: 0\\nGiảng viên: Lê  Hoàn\\nPhòng: A303\\nTiết: 1 -> 2", "location": "A303"}, {"start": "2026-03-18T08:50:00", "end": "2026-03-18T11:35:00", "summary": "Lập trình trên thiết bị di động", "description": "Loại: Lý thuyết\\nLớp: D18CNPM2\\nNhóm: 0\\nGiảng viên: Phương Văn Cảnh\\nPhòng: A303\\nTiết: 3 -> 5", "location": "A303"}, {"start": "2026-03-19T07:00:00", "end": "2026-03-19T08:45:00", "summary": "Lập trình hệ thống", "description": "Loại: Lý thuyết\\nLớp: D18CNPM2\\nNhóm: 0\\nGiảng viên: Cấn Đức Điệp\\nPhòng: A303\\nTiết: 1 -> 2", "location": "A303"}, {"start": "2026-03-19T08:50:00", "end": "2026-03-19T11:35:00", "summary": "Lập trình web nâng cao", "description": "Loại: Lý thuyết\\nLớp: D18CNPM2\\nNhóm: 0\\nGiảng viên: Cấn Đức Điệp\\nPhòng: A303\\nTiết: 3 -> 5", "location": "A303"}, {"start": "2026-03-20T07:00:00", "end": "2026-03-20T11:35:00", "summary": "Lập trình trên thiết bị di động", "description": "Loại: Thực hành\\nLớp: D18CNPM2\\nNhóm: 2\\nGiảng viên: Phương Văn Cảnh\\nPhòng: A102_THTin\\nTiết: 1 -> 5", "location": "A102_THTin"}, {"start": "2026-03-23T08:50:00", "end": "2026-03-23T11:35:00", "summary": "Quản trị dự án CNTT", "description": "Loại: Lý thuyết\\nLớp: D18CNPM2\\nNhóm: 0\\nGiảng viên: Lê  Hoàn\\nPhòng: A303\\nTiết: 3 -> 5", "location": "A303"}, {"start": "2026-03-23T17:30:00", "end": "2026-03-23T21:05:00", "summary": "Kiểm thử và đảm bảo chất lượng PM", "description": "Loại: Thực hành\\nLớp: D18CNPM2\\nNhóm: 2\\nGiảng viên: Lê Thị Trang Linh\\nPhòng: AB101_THTin\\nTiết: 11 -> 14", "location": "AB101_THTin"}, {"start": "2026-03-24T07:00:00", "end": "2026-03-24T08:45:00", "summary": "Lập trình web nâng cao", "description": "Loại: Lý thuyết\\nLớp: D18CNPM2\\nNhóm: 0\\nGiảng viên: Cấn Đức Điệp\\nPhòng: A303\\nTiết: 1 -> 2", "location": "A303"}, {"start": "2026-03-24T08:50:00", "end": "2026-03-24T11:35:00", "summary": "Phần mềm mã nguồn mở", "description": "Loại: Lý thuyết\\nLớp: D18CNPM2\\nNhóm: 0\\nGiảng viên: Cấn Đức Điệp\\nPhòng: A303\\nTiết: 3 -> 5", "location": "A303"}, {"start": "2026-03-25T08:50:00", "end": "2026-03-25T11:35:00", "summary": "Lập trình web nâng cao", "description": "Loại: Lý thuyết\\nLớp: D18CNPM2\\nNhóm: 0\\nGiảng viên: Cấn Đức Điệp\\nPhòng: A303\\nTiết: 3 -> 5", "location": "A303"}, {"start": "2026-03-26T07:55:00", "end": "2026-03-26T09:40:00", "summary": "Kiểm thử và đảm bảo chất lượng PM", "description": "Loại: Thực hành\\nLớp: D18CNPM2\\nNhóm: 2\\nGiảng viên: Lê Thị Trang Linh\\nPhòng: A104_THTin\\nTiết: 2 -> 3", "location": "A104_THTin"}, {"start": "2026-03-27T07:00:00", "end": "2026-03-27T11:35:00", "summary": "Lập trình web nâng cao", "description": "Loại: Thực hành\\nLớp: D18CNPM2\\nNhóm: 2\\nGiảng viên: Cấn Đức Điệp\\nPhòng: A102_THTin\\nTiết: 1 -> 5", "location": "A102_THTin"}, {"start": "2026-03-30T07:00:00", "end": "2026-03-30T11:35:00", "summary": "Phần mềm mã nguồn mở", "description": "Loại: Thực hành\\nLớp: D18CNPM2\\nNhóm: 2\\nGiảng viên: Cấn Đức Điệp\\nPhòng: A102_THTin\\nTiết: 1 -> 5", "location": "A102_THTin"}, {"start": "2026-03-31T17:30:00", "end": "2026-03-31T21:05:00", "summary": "Lập trình trên thiết bị di động", "description": "Loại: Thực hành\\nLớp: D18CNPM2\\nNhóm: 2\\nGiảng viên: Phương Văn Cảnh\\nPhòng: A102_THTin\\nTiết: 11 -> 14", "location": "A102_THTin"}, {"start": "2026-04-01T07:00:00", "end": "2026-04-01T08:45:00", "summary": "Quản trị dự án CNTT", "description": "Loại: Lý thuyết\\nLớp: D18CNPM2\\nNhóm: 0\\nGiảng viên: Lê  Hoàn\\nPhòng: A303\\nTiết: 1 -> 2", "location": "A303"}, {"start": "2026-04-01T12:30:00", "end": "2026-04-01T17:05:00", "summary": "Lập trình web nâng cao", "description": "Loại: Thực hành\\nLớp: D18CNPM2\\nNhóm: 2\\nGiảng viên: Cấn Đức Điệp\\nPhòng: A102_THTin\\nTiết: 6 -> 10", "location": "A102_THTin"}, {"start": "2026-04-02T07:00:00", "end": "2026-04-02T08:45:00", "summary": "Lập trình web nâng cao", "description": "Loại: Lý thuyết\\nLớp: D18CNPM2\\nNhóm: 0\\nGiảng viên: Cấn Đức Điệp\\nPhòng: A303\\nTiết: 1 -> 2", "location": "A303"}, {"start": "2026-04-02T08:50:00", "end": "2026-04-02T11:35:00", "summary": "Lập trình hệ thống", "description": "Loại: Lý thuyết\\nLớp: D18CNPM2\\nNhóm: 0\\nGiảng viên: Cấn Đức Điệp\\nPhòng: A303\\nTiết: 3 -> 5", "location": "A303"}, {"start": "2026-04-02T17:30:00", "end": "2026-04-02T20:10:00", "summary": "Phần mềm mã nguồn mở", "description": "Loại: Thực hành\\nLớp: D18CNPM2\\nNhóm: 2\\nGiảng viên: Cấn Đức Điệp\\nPhòng: A104_THTin\\nTiết: 11 -> 13", "location": "A104_THTin"}, {"start": "2026-04-03T08:50:00", "end": "2026-04-03T11:35:00", "summary": "Lập trình web nâng cao", "description": "Loại: Lý thuyết\\nLớp: D18CNPM2\\nNhóm: 0\\nGiảng viên: Cấn Đức Điệp\\nPhòng: A303\\nTiết: 3 -> 5", "location": "A303"}, {"start": "2026-04-03T17:30:00", "end": "2026-04-03T21:05:00", "summary": "Lập trình web nâng cao", "description": "Loại: Thực hành\\nLớp: D18CNPM2\\nNhóm: 2\\nGiảng viên: Cấn Đức Điệp\\nPhòng: A104_THTin\\nTiết: 11 -> 14", "location": "A104_THTin"}, {"start": "2026-04-06T12:30:00", "end": "2026-04-06T17:05:00", "summary": "Lập trình web nâng cao", "description": "Loại: Thực hành\\nLớp: D18CNPM2\\nNhóm: 2\\nGiảng viên: Cấn Đức Điệp\\nPhòng: A102_THTin\\nTiết: 6 -> 10", "location": "A102_THTin"}, {"start": "2026-04-06T17:30:00", "end": "2026-04-06T19:15:00", "summary": "Lập trình trên thiết bị di động", "description": "Loại: Thực hành\\nLớp: D18CNPM2\\nNhóm: 2\\nGiảng viên: Phương Văn Cảnh\\nPhòng: A104_THTin\\nTiết: 11 -> 12", "location": "A104_THTin"}, {"start": "2026-04-08T07:00:00", "end": "2026-04-08T08:45:00", "summary": "Quản trị dự án CNTT", "description": "Loại: Lý thuyết\\nLớp: D18CNPM2\\nNhóm: 0\\nGiảng viên: Lê  Hoàn\\nPhòng: A303\\nTiết: 1 -> 2", "location": "A303"}, {"start": "2026-04-08T08:50:00", "end": "2026-04-08T11:35:00", "summary": "Lập trình web nâng cao", "description": "Loại: Lý thuyết\\nLớp: D18CNPM2\\nNhóm: 0\\nGiảng viên: Cấn Đức Điệp\\nPhòng: A303\\nTiết: 3 -> 5", "location": "A303"}, {"start": "2026-04-09T08:50:00", "end": "2026-04-09T11:35:00", "summary": "Lập trình web nâng cao", "description": "Loại: Lý thuyết\\nLớp: D18CNPM2\\nNhóm: 0\\nGiảng viên: Cấn Đức Điệp\\nPhòng: A303\\nTiết: 3 -> 5", "location": "A303"}, {"start": "2026-04-09T17:30:00", "end": "2026-04-09T19:15:00", "summary": "Lập trình hệ thống", "description": "Loại: Thực hành\\nLớp: D18CNPM2\\nNhóm: 2\\nGiảng viên: Cấn Đức Điệp\\nPhòng: A105_THTin\\nTiết: 11 -> 12", "location": "A105_THTin"}, {"start": "2026-04-10T07:00:00", "end": "2026-04-10T11:35:00", "summary": "Lập trình trên thiết bị di động", "description": "Loại: Thực hành\\nLớp: D18CNPM2\\nNhóm: 2\\nGiảng viên: Phương Văn Cảnh\\nPhòng: A102_THTin\\nTiết: 1 -> 5", "location": "A102_THTin"}, {"start": "2026-04-13T12:30:00", "end": "2026-04-13T17:05:00", "summary": "Phần mềm mã nguồn mở", "description": "Loại: Thực hành\\nLớp: D18CNPM2\\nNhóm: 2\\nGiảng viên: Cấn Đức Điệp\\nPhòng: A102_THTin\\nTiết: 6 -> 10", "location": "A102_THTin"}, {"start": "2026-04-14T07:00:00", "end": "2026-04-14T11:35:00", "summary": "Lập trình trên thiết bị di động", "description": "Loại: Thực hành\\nLớp: D18CNPM2\\nNhóm: 2\\nGiảng viên: Phương Văn Cảnh\\nPhòng: A102_THTin\\nTiết: 1 -> 5", "location": "A102_THTin"}, {"start": "2026-04-15T07:00:00", "end": "2026-04-15T08:45:00", "summary": "Quản trị dự án CNTT", "description": "Loại: Lý thuyết\\nLớp: D18CNPM2\\nNhóm: 0\\nGiảng viên: Lê  Hoàn\\nPhòng: A303\\nTiết: 1 -> 2", "location": "A303"}, {"start": "2026-04-16T08:50:00", "end": "2026-04-16T11:35:00", "summary": "Lập trình hệ thống", "description": "Loại: Lý thuyết\\nLớp: D18CNPM2\\nNhóm: 0\\nGiảng viên: Cấn Đức Điệp\\nPhòng: A303\\nTiết: 3 -> 5", "location": "A303"}, {"start": "2026-04-17T07:55:00", "end": "2026-04-17T11:35:00", "summary": "Lập trình hệ thống", "description": "Loại: Thực hành\\nLớp: D18CNPM2\\nNhóm: 2\\nGiảng viên: Cấn Đức Điệp\\nPhòng: A104_THTin\\nTiết: 2 -> 5", "location": "A104_THTin"}, {"start": "2026-04-17T12:30:00", "end": "2026-04-17T17:05:00", "summary": "Lập trình trên thiết bị di động", "description": "Loại: Thực hành\\nLớp: D18CNPM2\\nNhóm: 2\\nGiảng viên: Phương Văn Cảnh\\nPhòng: A102_THTin\\nTiết: 6 -> 10", "location": "A102_THTin"}, {"start": "2026-04-20T07:00:00", "end": "2026-04-20T11:35:00", "summary": "Lập trình web nâng cao", "description": "Loại: Thực hành\\nLớp: D18CNPM2\\nNhóm: 2\\nGiảng viên: Cấn Đức Điệp\\nPhòng: A104_THTin\\nTiết: 1 -> 5", "location": "A104_THTin"}, {"start": "2026-04-21T17:30:00", "end": "2026-04-21T21:05:00", "summary": "Lập trình trên thiết bị di động", "description": "Loại: Thực hành\\nLớp: D18CNPM2\\nNhóm: 2\\nGiảng viên: Phương Văn Cảnh\\nPhòng: A102_THTin\\nTiết: 11 -> 14", "location": "A102_THTin"}, {"start": "2026-04-22T07:00:00", "end": "2026-04-22T08:45:00", "summary": "Quản trị dự án CNTT", "description": "Loại: Lý thuyết\\nLớp: D18CNPM2\\nNhóm: 0\\nGiảng viên: Lê  Hoàn\\nPhòng: A303\\nTiết: 1 -> 2", "location": "A303"}, {"start": "2026-04-23T07:00:00", "end": "2026-04-23T09:40:00", "summary": "Lập trình web nâng cao", "description": "Loại: Lý thuyết\\nLớp: D18CNPM2\\nNhóm: 0\\nGiảng viên: Cấn Đức Điệp\\nPhòng: A303\\nTiết: 1 -> 3", "location": "A303"}, {"start": "2026-04-24T07:00:00", "end": "2026-04-24T11:35:00", "summary": "Phần mềm mã nguồn mở", "description": "Loại: Thực hành\\nLớp: D18CNPM2\\nNhóm: 2\\nGiảng viên: Cấn Đức Điệp\\nPhòng: A102_THTin\\nTiết: 1 -> 5", "location": "A102_THTin"}];
+
+    // Chuẩn hoá: chuyển string ISO -> Date
+    const events = rawEvents.map(ev => ({
+        ...ev,
+        start: new Date(ev.start),
+        end: new Date(ev.end),
+    }));
+
+    function getMonday(d) {
+        const date = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+        const day = date.getDay(); // Sun=0, Mon=1, ...
+        const diff = (day === 0 ? -6 : 1 - day); // đưa về Monday
+        date.setDate(date.getDate() + diff);
+        date.setHours(0,0,0,0);
+        return date;
+    }
+
+    function formatDate(d) {
+        const dd = String(d.getDate()).padStart(2, "0");
+        const mm = String(d.getMonth() + 1).padStart(2, "0");
+        const yyyy = d.getFullYear();
+        return `${dd}/${mm}/${yyyy}`;
+    }
+
+    function detectSlot(ev) {
+        // Ưu tiên đọc "Tiết: x -> y" trong description
+        const m = ev.description.match(/Tiết:\s*([0-9]+)/);
+        if (m) {
+            const lesson = parseInt(m[1], 10);
+            if (lesson >= 1 && lesson <= 5) return "Sáng";
+            if (lesson >= 6 && lesson <= 10) return "Chiều";
+            return "Tối";
+        }
+        // fallback theo giờ
+        const h = ev.start.getHours();
+        if (h < 12) return "Sáng";
+        if (h < 18) return "Chiều";
+        return "Tối";
+    }
+
+    function htmlEscape(text) {
+        return text
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;");
+    }
+
+    // Nếu không có sự kiện -> hiển thị thông báo
+    if (events.length === 0) {
+        document.getElementById("schedule-table").innerHTML =
+            "<tr><td>Không có sự kiện nào trong file ICS.</td></tr>";
+    } else {
+        const minDate = events.reduce((min, e) =>
+            e.start < min ? e.start : min, events[0].start);
+        const maxDate = events.reduce((max, e) =>
+            e.start > max ? e.start : max, events[0].start);
+
+        const baseMonday = getMonday(minDate);
+        const lastMonday = getMonday(maxDate);
+        const msPerWeek = 7 * 24 * 60 * 60 * 1000;
+        const maxOffsetWeeks = Math.round((lastMonday - baseMonday) / msPerWeek);
+
+        let currentOffset = 0;
+
+        function buildWeekGrid(monday) {
+            const grid = {};
+            for (const slot of SLOTS) {
+                for (let d = 0; d < 7; d++) {
+                    grid[slot + "_" + d] = [];
+                }
+            }
+
+            const weekEnd = new Date(monday.getTime() + msPerWeek);
+
+            for (const ev of events) {
+                const evDate = new Date(ev.start.getFullYear(), ev.start.getMonth(), ev.start.getDate());
+                if (evDate >= monday && evDate < weekEnd) {
+                    // dow: Mon=0 .. Sun=6
+                    let dow = evDate.getDay(); // Sun=0
+                    dow = (dow === 0) ? 6 : (dow - 1);
+
+                    let slot = detectSlot(ev);
+                    if (!SLOTS.includes(slot)) slot = "Sáng";
+
+                    grid[slot + "_" + dow].push(ev);
+                }
+            }
+
+            // sort trong từng ô theo giờ
+            for (const key in grid) {
+                grid[key].sort((a, b) => a.start - b.start);
+            }
+
+            return grid;
+        }
+
+        function renderWeek() {
+            const monday = new Date(baseMonday.getTime() + currentOffset * msPerWeek);
+            const weekDates = [];
+            for (let i = 0; i < 7; i++) {
+                const d = new Date(monday);
+                d.setDate(monday.getDate() + i);
+                weekDates.push(d);
+            }
+
+            const grid = buildWeekGrid(monday);
+
+            // Tiêu đề tuần
+            const weekLabel = `Tuần từ ${formatDate(weekDates[0])} đến ${formatDate(weekDates[6])}`;
+            document.getElementById("week-label").textContent = weekLabel;
+
+            // Header
+            let headerRow = '<tr><th class="corner"></th>';
+            for (let i = 0; i < 7; i++) {
+                headerRow += `<th class="day">${DAY_NAMES[i]}<br>${formatDate(weekDates[i])}</th>`;
+            }
+            headerRow += '</tr>';
+
+            // Body
+            let bodyRows = "";
+            for (const slot of SLOTS) {
+                let row = `<tr><td class="slot-label">${slot}</td>`;
+                for (let d = 0; d < 7; d++) {
+                    const cellEvents = grid[slot + "_" + d];
+                    if (!cellEvents || cellEvents.length === 0) {
+                        row += "<td></td>";
+                    } else {
+                        let cellHtml = "";
+                        for (const ev of cellEvents) {
+                            let descHtml = htmlEscape(ev.description).replace(/\\n/g, "<br>");
+                            let cssClass = "event";
+                            if (ev.description.includes("Thực hành")) cssClass += " practice";
+                            else if (ev.description.includes("Lý thuyết")) cssClass += " theory";
+
+                            cellHtml += `
+                                <div class="${cssClass}">
+                                    <strong>${htmlEscape(ev.summary)}</strong><br>
+                                    ${descHtml}
+                                </div>
+                            `;
+                        }
+                        row += `<td>${cellHtml}</td>`;
+                    }
+                }
+                row += "</tr>";
+                bodyRows += row;
+            }
+
+            document.getElementById("schedule-table").innerHTML =
+                headerRow + bodyRows;
+
+            // Disable nút khi hết tuần
+            document.getElementById("prev-week").disabled = (currentOffset <= 0);
+            document.getElementById("next-week").disabled = (currentOffset >= maxOffsetWeeks);
+        }
+
+        document.getElementById("prev-week").addEventListener("click", () => {
+            if (currentOffset > 0) {
+                currentOffset -= 1;
+                renderWeek();
+            }
+        });
+
+        document.getElementById("next-week").addEventListener("click", () => {
+            if (currentOffset < maxOffsetWeeks) {
+                currentOffset += 1;
+                renderWeek();
+            }
+        });
+
+        document.getElementById("reset-week").addEventListener("click", () => {
+            currentOffset = 0;
+            renderWeek();
+        });
+
+        renderWeek();
+    }
+    </script>
+</body>
+</html>
